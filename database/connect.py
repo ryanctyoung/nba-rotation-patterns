@@ -1,5 +1,3 @@
-import psycopg2
-import pandas as pd
 import os
 from dotenv import load_dotenv
 import sqlalchemy as sa
@@ -11,6 +9,8 @@ MY_DB_USER = os.environ.get('db-user')
 MY_DB_PASS = os.environ.get('db-pw')
 MY_DB_SERVER = os.environ.get('db-server')
 MY_DB_PORT = os.environ.get('db-port')
+
+test_suffix = '_test'
 
 
 def get_sql_session():
@@ -40,7 +40,7 @@ def insert_into_db(df, table_name, conn):
     return number
 
 
-def df_upsert(df, table_name, engine, schema=None, match_columns=None):
+def df_upsert(df, table_name, conn, schema=None, match_columns=None):
     """
     Perform an "upsert" on a PostgreSQL table from a DataFrame.
     Constructs an INSERT … ON CONFLICT statement, uploads the DataFrame to a
@@ -51,8 +51,8 @@ def df_upsert(df, table_name, engine, schema=None, match_columns=None):
         The DataFrame to be upserted.
     table_name : str
         The name of the target table.
-    engine : sqlalchemy.engine.Engine
-        The SQLAlchemy Engine to use.
+    conn : sqlalchemy.engine.Connection
+        The connection to SQLAlchemy Engine to use.
     schema : str, optional
         The name of the schema containing the target table.
     match_columns : list of str, optional
@@ -66,7 +66,7 @@ def df_upsert(df, table_name, engine, schema=None, match_columns=None):
 
     df_columns = list(df.columns)
     if not match_columns:
-        insp = sa.inspect(engine)
+        insp = sa.inspect(conn)
         match_columns = insp.get_pk_constraint(table_name, schema=schema)[
             "constrained_columns"
         ]
@@ -80,10 +80,9 @@ def df_upsert(df, table_name, engine, schema=None, match_columns=None):
         [f'"{col}" = EXCLUDED."{col}"' for col in columns_to_update]
     )
 
-    with engine.begin() as conn:
-        conn.exec_driver_sql("DROP TABLE IF EXISTS temp_table")
-        conn.exec_driver_sql(
-            f"CREATE TEMPORARY TABLE temp_table AS SELECT * FROM {table_spec} WHERE false"
-        )
-        df.to_sql("temp_table", conn, if_exists="append", index=False)
-        conn.exec_driver_sql(stmt)
+    conn.exec_driver_sql("DROP TABLE IF EXISTS temp_table")
+    conn.exec_driver_sql(
+        f"CREATE TEMPORARY TABLE temp_table AS SELECT * FROM {table_spec} WHERE false"
+    )
+    df.to_sql("temp_table", conn, if_exists="append", index=False)
+    conn.exec_driver_sql(stmt)
