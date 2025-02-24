@@ -2,19 +2,17 @@ import pickle
 from datetime import date, timedelta
 
 
-def store_date():
-    # initializing data to be stored in db
-    today = date.today()
+def store_date(end_date):
+    if end_date is None or end_date == '':
+        return
+    db = {'last_modified': end_date}
 
-    # database
-    db = {'last_modified': today}
-
-    # Its important to use binary mode
-    dbfile = open('../../pickle/date_last_completed', 'wb')
+    # It's important to use binary mode
+    dbFile = open('../../pickle/date_last_completed', 'wb')
 
     # source, destination
-    pickle.dump(db, dbfile)
-    dbfile.close()
+    pickle.dump(db, dbFile)
+    dbFile.close()
 
 
 def load_date():
@@ -24,3 +22,6 @@ def load_date():
     last_modified = db['last_modified']
     dbfile.close()
     return last_modified
+
+if __name__ == '__main__':
+    store_date('2023-10-20')

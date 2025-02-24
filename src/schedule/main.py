@@ -4,7 +4,7 @@ import time
 from generic.save_last_modified.main import load_date, store_date
 from datetime import date
 
-season_id = '2023-24'
+season_id = '2024-25'
 season_type = ['Pre Season', 'Regular Season', 'Playoffs']
 
 
@@ -19,13 +19,15 @@ def scheduled_job():
 
     try:
         while not result:
-            result = create(date=last_modified, season_id=season_id, season_type=season_type[0])
+            result, end_date = create(date=last_modified,
+                                      season_id=season_id, season_type=season_type[1],
+                                      number_of_games=30)
             if not result:
                 time.sleep(5)
     except Exception as error:
-        print_to_log(error)
+        raise error
         return
-    store_date()
+    store_date(end_date)
 
 
 if __name__ == '__main__':
