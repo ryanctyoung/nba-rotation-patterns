@@ -1,29 +1,52 @@
-import psycopg2
-import pandas as pd
 import os
 from dotenv import load_dotenv
 import sqlalchemy as sa
+import pandas as pd
+import logging
+
+logging.getLogger('sqlalchemy.engine').setLevel(logging.NOTSET)
+
 
 load_dotenv()
 
-MY_DB_DB = os.getenv('db-db')
-MY_DB_USER = os.getenv('db-user')
-MY_DB_PASS = os.getenv('db-pw')
-MY_DB_SERVER = os.getenv('db-server')
+MY_DB_DB = os.environ.get('db-db')
+MY_DB_USER = os.environ.get('db-user')
+MY_DB_PASS = os.environ.get('db-pw')
+MY_DB_SERVER = os.environ.get('db-server')
+MY_DB_PORT = os.environ.get('db-port')
 
 test_suffix = '_test'
 
 
 def get_sql_session():
-    return sa.create_engine('postgresql+psycopg2://{}:{}@{}:5432/{}'.format(MY_DB_USER, MY_DB_PASS, MY_DB_SERVER, MY_DB_DB))
+    return sa.create_engine('postgresql+psycopg2://{}:{}@{}:{}/{}'.format(MY_DB_USER, MY_DB_PASS, MY_DB_SERVER,
+                                                                          MY_DB_PORT, MY_DB_DB), echo=False)
 
 
-def insert_into_db(df, table_name, conn):
-    number = df.to_sql(name=table_name, con=conn, if_exists="append", index=False)
+def postgres_upsert(table, conn : sa.Connection, keys, data_iter):
+    from sqlalchemy.dialects.postgresql import insert
+
+    data = [dict(zip(keys, row)) for row in data_iter]
+
+    insert_statement = insert(table.table).values(data)
+    upsert_statement = insert_statement.on_conflict_do_update(
+        constraint=f"{table.table.name}_unique_constraint",
+        set_={c.key: c for c in insert_statement.excluded},
+    )
+    conn.execute(upsert_statement)
+
+
+def insert_into_db(df : pd.DataFrame, table_name:str, conn, schema:str ="rotations"):
+    number = df.to_sql(
+        name=table_name, con=conn,
+        if_exists="append",
+        method=postgres_upsert,
+        schema=schema,
+        index=False)
     return number
 
 
-def df_upsert(df, table_name, conn, schema=None, match_columns=None):
+def df_upsert(df, table_name, conn, schema="rotations", match_columns=None):
     """
     Perform an "upsert" on a PostgreSQL table from a DataFrame.
     Constructs an INSERT … ON CONFLICT statement, uploads the DataFrame to a
