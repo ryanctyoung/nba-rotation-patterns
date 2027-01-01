@@ -1,7 +1,7 @@
 import sqlalchemy as db
 import pandas as pd
-from database.connect import get_sql_session
-from database.select_queries import select_rotations_by_game, select_scores_by_game, select_games_by_id
+from src.database.connect import get_sql_session
+from src.database.select_queries import select_rotations_by_game, select_scores_by_game, select_games_by_id
 
 
 if __name__ == '__main__':

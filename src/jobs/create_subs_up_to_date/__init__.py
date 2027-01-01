@@ -13,6 +13,7 @@ timeout = 10
 retry_attempts = 7
 
 
+
 def calculate_time_at_period(current_period):
     if current_period > 5:
         return (720 * 4 + (current_period - 5) * (5 * 60)) * 10
@@ -37,6 +38,7 @@ def create_subs_up_to_date(
         game_score_histories = {}
         roster_subs = []
         most_recent_game_date = ''
+        print("Access League Game Log within Time Frame")
 
         game_log = leaguegamelog.LeagueGameLog(
             timeout=timeout,
@@ -69,8 +71,10 @@ def create_subs_up_to_date(
                                                                                       'personId', 'playerName',
                                                                                       'scoreHome', 'scoreAway',
                                                                                       'actionType', 'location']]
-                    score_history.scoreHome = pd.to_numeric(score_history.scoreHome).ffill().astype(np.int64)
-                    score_history.scoreAway = pd.to_numeric(score_history.scoreAway).ffill().astype(np.int64)
+                    scrH = pd.to_numeric(score_history.scoreHome).ffill().fillna(0).astype(np.int64)
+                    scrA = pd.to_numeric(score_history.scoreAway).ffill().fillna(0).astype(np.int64)
+                    score_history.scoreHome = scrH
+                    score_history.scoreAway = scrA
                     sub_score_history = score_history.loc[pbp.actionType == 'Substitution']
 
                     def time_conversion(a):
@@ -82,7 +86,9 @@ def create_subs_up_to_date(
                     game_time = sub_score_history.apply(
                         time_conversion, axis=1)
                     sub_score_history['gameTime'] = game_time
-                    game_score_sub_history = sub_score_history.drop(['clock', 'period', 'actionType', ], axis=1).to_dict()
+                    game_score_sub_history = sub_score_history.drop(['clock', 'period', 'actionType', 'playerName', \
+                        'personId'], axis=1).drop_duplicates(subset=['gameId', 'teamId', 'gameTime']).to_dict()
+                    # idea: remove player related columns in score histories table
 
                     for x in list(game_score_sub_history.keys()):
                         if x not in game_score_histories:
@@ -128,8 +134,6 @@ def create_subs_up_to_date(
                         print_to_log('Retries used up!')
                         raise Exception('Too many API timeouts')
                     continue
-                except Exception as error:
-                    raise error
                 break
 
         list(map(lambda a: process_game(a), game_series))
@@ -137,19 +141,22 @@ def create_subs_up_to_date(
         subs_df = pd.DataFrame(roster_subs)
 
         score_df = pd.DataFrame(game_score_histories)
-
+        print("Beginning SQL session:")
         session = get_sql_session()
         with session.begin() as conn:
             # game data insert into database
+            print(f"Inserting game logs")
             insert_into_db(df=game_log, table_name='games', conn=conn)
 
             # subs data insert into database
+            print(f"Inserting substitution logs")
             insert_into_db(df=subs_df, table_name='rotations', conn=conn)
 
             # score data insert into database
+            print(f"Inserting score logs")
             insert_into_db(df=score_df, table_name='score_histories', conn=conn)
 
-        return {True, most_recent_game_date}
+        return True, most_recent_game_date
     except (TimeoutError, ConnectionError) as error:
         print_to_log(error)
         return {False, None}

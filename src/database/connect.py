@@ -1,6 +1,11 @@
 import os
 from dotenv import load_dotenv
 import sqlalchemy as sa
+import pandas as pd
+import logging
+
+logging.getLogger('sqlalchemy.engine').setLevel(logging.NOTSET)
+
 
 load_dotenv()
 
@@ -15,10 +20,10 @@ test_suffix = '_test'
 
 def get_sql_session():
     return sa.create_engine('postgresql+psycopg2://{}:{}@{}:{}/{}'.format(MY_DB_USER, MY_DB_PASS, MY_DB_SERVER,
-                                                                          MY_DB_PORT, MY_DB_DB))
+                                                                          MY_DB_PORT, MY_DB_DB), echo=False)
 
 
-def postgres_upsert(table, conn, keys, data_iter):
+def postgres_upsert(table, conn : sa.Connection, keys, data_iter):
     from sqlalchemy.dialects.postgresql import insert
 
     data = [dict(zip(keys, row)) for row in data_iter]
@@ -31,16 +36,17 @@ def postgres_upsert(table, conn, keys, data_iter):
     conn.execute(upsert_statement)
 
 
-def insert_into_db(df, table_name, conn):
+def insert_into_db(df : pd.DataFrame, table_name:str, conn, schema:str ="rotations"):
     number = df.to_sql(
         name=table_name, con=conn,
         if_exists="append",
         method=postgres_upsert,
+        schema=schema,
         index=False)
     return number
 
 
-def df_upsert(df, table_name, conn, schema=None, match_columns=None):
+def df_upsert(df, table_name, conn, schema="rotations", match_columns=None):
     """
     Perform an "upsert" on a PostgreSQL table from a DataFrame.
     Constructs an INSERT … ON CONFLICT statement, uploads the DataFrame to a

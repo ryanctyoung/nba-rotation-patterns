@@ -1,11 +1,15 @@
-from src.jobs_.create_subs_up_to_date.main import create_subs_up_to_date as create
+from jobs.create_subs_up_to_date import create_subs_up_to_date
 from generic.print_to_log.main import print_to_log
 import time
 from generic.save_last_modified.main import load_date, store_date
 from datetime import date
 
-season_id = '2024-25'
+import warnings
+warnings.filterwarnings('ignore', category=UserWarning, module='sqlalchemy')
+
+season_id = '2026-27'
 season_type = ['Pre Season', 'Regular Season', 'Playoffs']
+games_buffer = 20
 
 
 def scheduled_job():
@@ -19,18 +23,13 @@ def scheduled_job():
 
     try:
         while not result:
-            result, end_date = create(date=last_modified,
+            result, end_date = create_subs_up_to_date(date=last_modified,
                                       season_id=season_id, season_type=season_type[1],
-                                      number_of_games=30)
+                                      number_of_games=games_buffer)
             if not result:
                 time.sleep(5)
-    except Exception as error:
-        raise error
-        return
+    except Exception as e:
+        raise
+    print_to_log('Processed games up until {}'.format(end_date))
     store_date(end_date)
-
-
-if __name__ == '__main__':
-    scheduled_job()
-
 
