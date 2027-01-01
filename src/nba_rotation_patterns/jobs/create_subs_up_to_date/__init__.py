@@ -6,8 +6,8 @@ import re
 import requests
 
 from nba_api.stats.endpoints import gamerotation, leaguegamelog, playbyplayv3
-from database.connect import insert_into_db, get_sql_session
-from generic.print_to_log.main import print_to_log
+from nba_rotation_patterns.database.connect import insert_into_db, get_sql_session
+from nba_rotation_patterns.generic.print_to_log.main import print_to_log
 
 timeout = 10
 retry_attempts = 7

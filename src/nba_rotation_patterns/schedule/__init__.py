@@ -1,7 +1,7 @@
-from jobs.create_subs_up_to_date import create_subs_up_to_date
-from generic.print_to_log.main import print_to_log
+from nba_rotation_patterns.jobs.create_subs_up_to_date import create_subs_up_to_date
+from nba_rotation_patterns.generic.print_to_log.main import print_to_log
 import time
-from generic.save_last_modified.main import load_date, store_date
+from nba_rotation_patterns.generic.save_last_modified import load_date, store_date
 from datetime import date
 
 import warnings

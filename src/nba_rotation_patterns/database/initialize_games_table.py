@@ -3,7 +3,7 @@ import sqlalchemy as sa
 
 
 from nba_api.stats.endpoints import leaguegamelog
-from database.connect import get_sql_session
+from nba_rotation_patterns.database.connect import get_sql_session
 
 
 team_id = 1610612744

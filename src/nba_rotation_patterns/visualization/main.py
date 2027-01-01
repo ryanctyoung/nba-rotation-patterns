@@ -6,8 +6,8 @@ import pandas as pd
 from plotly.subplots import make_subplots
 import plotly.graph_objects as go
 import plotly.express as px
-from database.select_queries import select_rotations_by_game, select_scores_by_game, select_games_by_id
-from database.connect import get_sql_session
+from nba_rotation_patterns.database.select_queries import select_rotations_by_game, select_scores_by_game, select_games_by_id
+from nba_rotation_patterns.database.connect import get_sql_session
 
 seconds_per_game = 60 * 12 * 4
 seconds_per_period = int(seconds_per_game / 4)
