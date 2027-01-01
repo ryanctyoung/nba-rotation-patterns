@@ -1,1 +1,1 @@
-clock: python src/schedule/main.py
+clock: python main.py
