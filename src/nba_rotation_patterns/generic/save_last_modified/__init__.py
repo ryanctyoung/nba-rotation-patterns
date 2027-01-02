@@ -22,7 +22,7 @@ def store_date(end_date):
 
 def load_date():
     # for reading also binary mode is important
-    dbfile = open(f'{str(root_dir)}/pickle/date_last_completed', 'rb')
+    dbfile = open(f'{str(root_dir)}/src/nba_rotation_patterns/pickle/date_last_completed', 'rb')
     db = pickle.load(dbfile)
     last_modified = db['last_modified']
     dbfile.close()
