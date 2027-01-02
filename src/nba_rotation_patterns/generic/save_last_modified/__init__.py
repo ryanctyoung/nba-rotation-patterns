@@ -1,8 +1,11 @@
 import pickle
+import os
 import sys
+from pathlib import Path
+
 from datetime import date, timedelta
 
-root_dir = sys.path[0]
+root_dir =  Path.cwd()
 
 def store_date(end_date):
     if end_date is None or end_date == '':
@@ -19,11 +22,11 @@ def store_date(end_date):
 
 def load_date():
     # for reading also binary mode is important
-    dbfile = open('./pickle/date_last_completed', 'rb')
+    dbfile = open(f'{str(root_dir)}/pickle/date_last_completed', 'rb')
     db = pickle.load(dbfile)
     last_modified = db['last_modified']
     dbfile.close()
     return last_modified
 
 if __name__ == '__main__':
-    store_date('2025-03-03')
+    print(str(root_dir))
