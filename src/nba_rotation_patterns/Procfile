@@ -1,0 +1,1 @@
+clock: uv run main.py
